@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Overview — Parent</title>
+<link rel="stylesheet" href="/css/style.css" />
+
+<link rel="manifest" href="/manifest.json" />
+<meta name="theme-color" content="#173B72" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<link rel="apple-touch-icon" href="/icons/icon-192.png" />
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <div class="eyebrow">Parent portal</div>
+        <h1>Welcome, <span id="pName"></span></h1>
+      </div>
+    </div>
+
+    <div id="notifBanner"></div>
+    <div id="children"></div>
+  </main>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+  const user = requireAuth(["parent"]);
+  renderSidebar("overview");
+  document.getElementById("pName").textContent = user.name;
+
+  (async function load() {
+    try {
+      const inbox = await api("/misc/messages/inbox");
+      const unread = inbox.filter((m) => !m.read);
+      if (unread.length) {
+        document.getElementById("notifBanner").innerHTML = `
+          <div class="panel" style="border-left:4px solid var(--admin); margin-bottom:22px;">
+            <div class="flex-between">
+              <div>🔔 You have <strong>${unread.length}</strong> new notification${unread.length > 1 ? "s" : ""}${unread.some((m) => m.type === "fee_receipt") ? " — including a fee payment update" : ""}.</div>
+              <a class="btn small" href="/pages/notifications.html">View</a>
+            </div>
+          </div>`;
+      }
+      const results = await api("/dashboard/parent");
+      document.getElementById("children").innerHTML = results
+        .map(
+          (r) => `<div class="panel">
+            <div class="flex-between" style="margin-bottom:14px;">
+              <div>
+                <h2 class="mt-0">${r.child.name}</h2>
+                <div class="small-text muted">${r.child.schoolClass ? r.child.schoolClass.name + "-" + r.child.schoolClass.section : "-"} · Roll ${r.child.rollNo || "-"}</div>
+              </div>
+            </div>
+            <div class="stat-grid" style="margin-bottom:0;">
+              <div class="stat-tile"><div class="value">${r.attendancePercentage}%</div><div class="label">Attendance</div></div>
+              <div class="stat-tile"><div class="value" style="color:${r.feeBalance > 0 ? "var(--danger)" : "var(--ok)"}">${fmtCurrency(r.feeBalance)}</div><div class="label">Fee balance</div></div>
+            </div>
+          </div>`
+        )
+        .join("") || `<div class="empty-state">No children linked to this account.</div>`;
+    } catch (err) {
+      toast(err.message, true);
+    }
+  })();
+</script>
+<script src="/js/pwa.js" defer></script>
+</body>
+</html>

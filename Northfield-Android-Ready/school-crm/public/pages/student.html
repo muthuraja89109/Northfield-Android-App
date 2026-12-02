@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Overview — Student</title>
+<link rel="stylesheet" href="/css/style.css" />
+
+<link rel="manifest" href="/manifest.json" />
+<meta name="theme-color" content="#173B72" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<link rel="apple-touch-icon" href="/icons/icon-192.png" />
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <div class="eyebrow">Student portal</div>
+        <h1>Hi, <span id="sName"></span> 👋</h1>
+      </div>
+    </div>
+
+    <div id="notifBanner"></div>
+    <div class="stat-grid" id="statGrid"></div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Quick links</h2></div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a class="btn secondary" href="/pages/student-attendance.html">View attendance</a>
+        <a class="btn secondary" href="/pages/student-grades.html">View grades</a>
+        <a class="btn secondary" href="/pages/library.html">Library</a>
+        <a class="btn secondary" href="/pages/announcements.html">Announcements</a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+  const user = requireAuth(["student"]);
+  renderSidebar("overview");
+  document.getElementById("sName").textContent = user.name.split(" ")[0];
+
+  (async function load() {
+    try {
+      const inbox = await api("/misc/messages/inbox");
+      const unread = inbox.filter((m) => !m.read);
+      if (unread.length) {
+        document.getElementById("notifBanner").innerHTML = `
+          <div class="panel" style="border-left:4px solid var(--admin); margin-bottom:22px;">
+            <div class="flex-between">
+              <div>🔔 You have <strong>${unread.length}</strong> new notification${unread.length > 1 ? "s" : ""}${unread.some((m) => m.type === "fee_receipt") ? " — including a fee payment update" : ""}.</div>
+              <a class="btn small" href="/pages/notifications.html">View</a>
+            </div>
+          </div>`;
+      }
+      const d = await api("/dashboard/student");
+      document.getElementById("statGrid").innerHTML = `
+        <div class="stat-tile"><div class="value">${d.attendancePercentage}%</div><div class="label">Attendance</div></div>
+        <div class="stat-tile"><div class="value" style="color:${d.feeBalance > 0 ? "var(--danger)" : "var(--ok)"}">${fmtCurrency(d.feeBalance)}</div><div class="label">Fee balance</div></div>
+      `;
+    } catch (err) {
+      toast(err.message, true);
+    }
+  })();
+</script>
+<script src="/js/pwa.js" defer></script>
+</body>
+</html>
